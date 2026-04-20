@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عزیز فاطمہ 115</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+body{margin:0;font-family:Arial;background:#0b1220;color:white;direction:rtl;text-align:center}
+.container{max-width:1000px;margin:auto;padding:20px}
+.card{background:#111827;padding:15px;margin:10px;border-radius:10px}
+input,button{padding:10px;margin:5px;border-radius:8px;border:none}
+button{background:#22c55e;color:white;cursor:pointer}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #333;padding:8px}
+th{background:#1f2937}
+</style>
+</head>
+
+<body>
+
+<h2>📘 عزیز فاطمہ 115</h2>
+
+<!-- LOGIN -->
+<div id="loginBox" class="card">
+<h3>🔐 لاگ ان</h3>
+<input id="user" placeholder="یوزر">
+<input id="pass" type="password" placeholder="پاسورڈ">
+<button onclick="login()">داخل ہوں</button>
+</div>
+
+<!-- ADMIN -->
+<div id="adminPanel" class="container hidden">
+
+<div class="card">
+<h3>👨‍🏫 ناظرہ قرآن کلاس</h3>
+<input id="studentName" placeholder="نام">
+<button onclick="addStudent()">شامل کریں</button>
+</div>
+
+<div class="card">
+<table>
+<thead>
+<tr>
+<th>نمبر</th>
+<th>نام</th>
+<th>حالت</th>
+<th>حاضر</th>
+<th>غیر حاضر</th>
+<th>چھٹی</th>
+</tr>
+</thead>
+<tbody id="adminList"></tbody>
+</table>
+
+<button onclick="saveAll()">💾 محفوظ کریں</button>
+</div>
+
+<div class="card">
+<h3>📊 ماہانہ رپورٹ</h3>
+<input type="month" id="month">
+<button onclick="generateReport()">رپورٹ</button>
+<button onclick="downloadPDF()">PDF</button>
+<div id="report"></div>
+</div>
+
+<button onclick="logout()">🚪 لاگ آؤٹ</button>
+
+</div>
+
+<!-- VIEW -->
+<div id="viewPanel" class="container hidden">
+
+<h3>👁️ ناظرہ قرآن کلاس</h3>
+
+<table>
+<thead>
+<tr>
+<th>نمبر</th>
+<th>نام</th>
+<th>حالت</th>
+</tr>
+</thead>
+<tbody id="viewList"></tbody>
+</table>
+
+</div>
+
+<script>
+
+window.login = login;
+window.addStudent = addStudent;
+window.mark = mark;
+window.saveAll = saveAll;
+window.logout = logout;
+window.generateReport = generateReport;
+window.downloadPDF = downloadPDF;
+
+let role="";
+let students = JSON.parse(localStorage.getItem("students")) || [];
+let attendance = JSON.parse(localStorage.getItem("attendance")) || [];
+
+function login(){
+let u=user.value;
+let p=pass.value;
+
+if(u==="admin" && p==="1234") role="admin";
+else if(u==="views" && p==="234321") role="views";
+else return alert("غلط لاگ ان");
+
+loginBox.classList.add("hidden");
+
+if(role==="admin") adminPanel.classList.remove("hidden");
+if(role==="views") viewPanel.classList.remove("hidden");
+
+render();
+}
+
+function logout(){location.reload();}
+
+function saveAll(){
+localStorage.setItem("students",JSON.stringify(students));
+localStorage.setItem("attendance",JSON.stringify(attendance));
+alert("Saved");
+}
+
+function addStudent(){
+let n=studentName.value;
+if(!n) return;
+students.push({name:n,status:""});
+render();
+}
+
+function mark(i,s){
+
+let today = new Date().toISOString().slice(0,10);
+
+let ex = attendance.find(a =>
+a.name === students[i].name && a.date === today
+);
+
+if(ex) ex.status = s;
+else attendance.push({
+name:students[i].name,
+status:s,
+date:today
+});
+
+students[i].status = s;
+render();
+}
+
+function render(){
+
+let a="",v="";
+
+students.forEach((s,i)=>{
+
+a+=`
+<tr>
+<td>${i+1}</td>
+<td>${s.name}</td>
+<td>${s.status || "-"}</td>
+<td><button onclick="mark(${i},'Present')">حاضر</button></td>
+<td><button onclick="mark(${i},'Absent')">غیر حاضر</button></td>
+<td><button onclick="mark(${i},'Leave')">چھٹی</button></td>
+</tr>`;
+
+v+=`
+<tr>
+<td>${i+1}</td>
+<td>${s.name}</td>
+<td>${s.status || "-"}</td>
+</tr>`;
+
+});
+
+adminList.innerHTML=a;
+viewList.innerHTML=v;
+}
+
+function generateReport(){
+
+let m = month.value;
+if(!m) return alert("مہینہ منتخب کریں");
+
+let html="<table><tr><th>نام</th><th>حاضر</th><th>غیر حاضر</th><th>چھٹی</th></tr>";
+
+students.forEach(s=>{
+
+let P=0,A=0,L=0;
+
+attendance.forEach(a=>{
+if(a.name===s.name && a.date.startsWith(m)){
+if(a.status==="Present")P++;
+if(a.status==="Absent")A++;
+if(a.status==="Leave")L++;
+}
+});
+
+html+=`<tr><td>${s.name}</td><td>${P}</td><td>${A}</td><td>${L}</td></tr>`;
+});
+
+html+="</table>";
+report.innerHTML=html;
+}
+
+function downloadPDF(){
+
+const { jsPDF } = window.jspdf;
+let doc = new jsPDF();
+
+let rows=[];
+
+students.forEach(s=>{
+
+let P=0,A=0,L=0;
+
+attendance.forEach(a=>{
+if(a.name===s.name){
+if(a.status==="Present")P++;
+if(a.status==="Absent")A++;
+if(a.status==="Leave")L++;
+}
+});
+
+rows.push([s.name,P,A,L]);
+});
+
+doc.text("Monthly Report - Aziz Fatimah 115",10,10);
+
+doc.autoTable({
+head:[["Name","Present","Absent","Leave"]],
+body:rows
+});
+
+doc.save("report.pdf");
+}
+
+render();
+
+</script>
+
+</body>
+</html>
